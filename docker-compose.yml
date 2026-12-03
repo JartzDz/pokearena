@@ -1,0 +1,58 @@
+services:
+  service-go:
+    build: ./service-go
+    environment:
+      PORT: 8080
+      JWT_SECRET: ${JWT_SECRET:-change-this-development-secret-with-at-least-32-characters}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
+      LOG_PATH: /logs/go-gateway.log
+    ports:
+      - "${GO_PORT:-8080}:8080"
+    volumes:
+      - ./logs:/logs
+
+  service-java:
+    build: ./service-java
+    environment:
+      SERVER_PORT: 8081
+      JWT_SECRET: ${JWT_SECRET:-change-this-development-secret-with-at-least-32-characters}
+      DB_URL: ${DB_URL:?Configura DB_URL de Supabase en .env}
+      DB_USERNAME: ${DB_USERNAME:?Configura DB_USERNAME de Supabase en .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Configura DB_PASSWORD de Supabase en .env}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
+      LOG_PATH: /logs/java-teams.log
+    ports:
+      - "${JAVA_PORT:-8081}:8081"
+    volumes:
+      - ./logs:/logs
+
+  service-python:
+    build: ./service-python
+    depends_on:
+      - service-go
+    environment:
+      PORT: 8082
+      JWT_SECRET: ${JWT_SECRET:-change-this-development-secret-with-at-least-32-characters}
+      GO_SERVICE_URL: ${GO_SERVICE_URL:-http://service-go:8080}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
+      LOG_PATH: /logs/python-battle.log
+    ports:
+      - "${PYTHON_PORT:-8082}:8082"
+    volumes:
+      - ./logs:/logs
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_GO_API_URL: ${VITE_GO_API_URL:-http://localhost:8080}
+        VITE_JAVA_API_URL: ${VITE_JAVA_API_URL:-http://localhost:8081}
+        VITE_PYTHON_API_URL: ${VITE_PYTHON_API_URL:-http://localhost:8082}
+    depends_on:
+      - service-go
+      - service-java
+      - service-python
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+
+

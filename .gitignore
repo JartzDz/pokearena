@@ -1,0 +1,11 @@
+.env
+logs/
+**/.DS_Store
+**/node_modules/
+**/dist/
+**/*.tsbuildinfo
+**/target/
+**/__pycache__/
+**/.pytest_cache/
+**/.venv/
+
