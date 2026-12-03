@@ -6,13 +6,31 @@ Monorepo de una arena Pokémon distribuida en tres APIs REST/JSON y un cliente R
 
 | Componente | Puerto | Responsabilidad |
 |---|---:|---|
-| `service-go` | 8080 | Pokédex filtrada, caché concurrente y validación JWT opcional |
-| `service-java` | 8081 | Registro/login, JWT y CRUD de equipos por entrenador |
-| `service-python` | 8082 | Análisis de debilidades y simulación protegida por JWT |
+| `service-go` | 8080 | Go con Fiber. Pokédex, caché y validación del JWT si se envía |
+| `service-java` | 8081 | Spring Boot. Registro, login y gestión de equipos por entrenador |
+| `service-python` | 8082 | FastAPI. Análisis y simulación protegidos por JWT |
 | `frontend` | 5173 | React + Vite + TypeScript + Tailwind CSS |
 | Supabase PostgreSQL | 5432 remoto | Persistencia de usuarios y equipos |
 
 Los tres backends escriben en `./logs`, aceptan CORS solamente desde `http://localhost:5173` por defecto y comparten `JWT_SECRET`. Los logs rotan al llegar a 5 MB y conservan tres respaldos.
+
+Spring Security comprueba la contraseña con BCrypt y Java emite el JWT firmado con HS256. Go lo valida con `golang-jwt` cuando se envía en la consulta a la Pokédex. Python lo exige y valida con PyJWT antes de llamar a la arena.
+
+Los registros usan `slog` y Lumberjack en Go (`go-gateway.log`), SLF4J y Logback en Java (`java-teams.log`), y la biblioteca estándar `logging` con `RotatingFileHandler` en Python (`python-battle.log`).
+
+## Cómo leer el código para explicarlo en clase
+
+Empieza por el archivo que recibe cada acción. Luego sigue la llamada al siguiente servicio.
+
+| Acción | Primer archivo para abrir | Qué puedes explicar |
+|---|---|---|
+| Buscar un Pokémon | `frontend/src/components/PokedexPanel.tsx` | Al enviar el formulario, React solicita un Pokémon por nombre y muestra el JSON que recibe. |
+| Obtener sus estadísticas | `service-go/pokemon_handler.go` | Go revisa la caché, consulta PokéAPI y usa el catálogo solo si falla la consulta externa. |
+| Registrar un entrenador | `service-java/src/main/java/com/pokearena/service/AuthService.java` | Java valida los datos, guarda un hash de la contraseña y genera un token para identificar al entrenador. |
+| Guardar un equipo | `service-java/src/main/java/com/pokearena/controller/TeamController.java` | Cada Pokémon ocupa una posición. Java obtiene el dueño del token y guarda el equipo con JPA. |
+| Simular una batalla | `service-python/app/battle.py` | Python ordena a los Pokémon por velocidad, calcula el daño, resta los puntos de vida y registra cada ataque. |
+
+«React muestra los datos. Go consigue los Pokémon. Java guarda los entrenadores y equipos. Python aplica las reglas del combate».
 
 ## Configurar Supabase
 

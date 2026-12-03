@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -85,4 +86,69 @@ func resolvePokeAPI(ctx context.Context) ([]net.IP, error) {
 		return nil, errors.New("backup DNS found no IPv4 address for PokéAPI")
 	}
 	return ips, nil
+}
+
+type pokeAPIResponse struct {
+	ID      int    `json:"id"`
+	Name    string `json:"name"`
+	Sprites struct {
+		FrontDefault string `json:"front_default"`
+	} `json:"sprites"`
+	Types []struct {
+		Slot int `json:"slot"`
+		Type struct {
+			Name string `json:"name"`
+		} `json:"type"`
+	} `json:"types"`
+	Stats []struct {
+		BaseStat int `json:"base_stat"`
+		Stat     struct {
+			Name string `json:"name"`
+		} `json:"stat"`
+	} `json:"stats"`
+}
+
+var errNotFound = errors.New("pokemon not found")
+
+func fetchPokemon(ctx context.Context, name string) (Pokemon, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+pokeAPIHost+"/api/v2/pokemon/"+url.PathEscape(name), nil)
+	if err != nil {
+		return Pokemon{}, err
+	}
+	res, err := httpClient.Do(req)
+	if err != nil {
+		return Pokemon{}, fmt.Errorf("pokeapi unavailable: %w", err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode == http.StatusNotFound {
+		return Pokemon{}, errNotFound
+	}
+	if res.StatusCode != http.StatusOK {
+		return Pokemon{}, fmt.Errorf("pokeapi returned %d", res.StatusCode)
+	}
+	var raw pokeAPIResponse
+	if err := json.NewDecoder(res.Body).Decode(&raw); err != nil {
+		return Pokemon{}, fmt.Errorf("invalid pokeapi response: %w", err)
+	}
+	p := Pokemon{ID: raw.ID, Name: raw.Name, Sprite: raw.Sprites.FrontDefault, Types: make([]string, 0, len(raw.Types))}
+	for _, t := range raw.Types {
+		p.Types = append(p.Types, t.Type.Name)
+	}
+	for _, s := range raw.Stats {
+		switch s.Stat.Name {
+		case "hp":
+			p.Stats.HP = s.BaseStat
+		case "attack":
+			p.Stats.Attack = s.BaseStat
+		case "defense":
+			p.Stats.Defense = s.BaseStat
+		case "special-attack":
+			p.Stats.SpecialAttack = s.BaseStat
+		case "special-defense":
+			p.Stats.SpecialDefense = s.BaseStat
+		case "speed":
+			p.Stats.Speed = s.BaseStat
+		}
+	}
+	return p, nil
 }
