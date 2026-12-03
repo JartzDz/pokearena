@@ -73,8 +73,6 @@ func (c *pokemonCache) set(name string, p Pokemon) {
 	c.data[name] = p
 }
 
-var httpClient = &http.Client{Timeout: 10 * time.Second}
-
 func main() {
 	logger := newLogger(env("LOG_PATH", "../logs/go-gateway.log"))
 	secret := []byte(env("JWT_SECRET", "change-this-development-secret-with-at-least-32-characters"))
@@ -96,19 +94,20 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "pokemon name is required"})
 			return
 		}
-		if p, ok := catalog[name]; ok {
-			c.Header("X-Pokemon-Source", "catalog")
-			c.JSON(http.StatusOK, p)
-			return
-		}
 		if p, ok := cache.get(name); ok {
 			c.Header("X-Cache", "HIT")
+			c.Header("X-Pokemon-Source", "api")
 			c.JSON(http.StatusOK, p)
 			return
 		}
 		p, err := fetchPokemon(c.Request.Context(), name)
 		if err != nil {
 			logger.Warn("pokeapi request failed", "pokemon", name, "error", err)
+			if p, ok := catalog[name]; ok {
+				c.Header("X-Pokemon-Source", "catalog")
+				c.JSON(http.StatusOK, p)
+				return
+			}
 			status := http.StatusBadGateway
 			if errors.Is(err, errNotFound) {
 				status = http.StatusNotFound
@@ -122,6 +121,7 @@ func main() {
 		}
 		cache.set(name, p)
 		c.Header("X-Cache", "MISS")
+		c.Header("X-Pokemon-Source", "api")
 		c.JSON(http.StatusOK, p)
 	})
 

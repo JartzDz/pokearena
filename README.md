@@ -155,7 +155,7 @@ cd ..\frontend; npm run lint; npm run build
 
 ## Contratos principales
 
-El servicio Go incluye un catálogo generado a partir de los [datos oficiales de PokéAPI](https://github.com/PokeAPI/pokeapi/tree/a0bad27a1c9d97667a3e7f863f55a6a557b1d6cb/data/v2/csv). Las búsquedas por nombre o ID que estén en ese catálogo funcionan aunque `pokeapi.co` no resuelva. Para entradas nuevas, Go consulta la API y guarda las respuestas en memoria. Las imágenes se cargan por separado desde el repositorio de sprites.
+El servicio Go consulta PokéAPI en vivo y guarda las respuestas en memoria. Si el DNS habitual falla para `pokeapi.co`, usa Google Public DNS por HTTPS para resolver ese dominio y establece la conexión TLS con PokéAPI. Si la consulta en vivo falla, usa un catálogo generado a partir de los [datos oficiales de PokéAPI](https://github.com/PokeAPI/pokeapi/tree/a0bad27a1c9d97667a3e7f863f55a6a557b1d6cb/data/v2/csv). La cabecera `X-Pokemon-Source` indica `api` para datos en vivo o cacheados y `catalog` para el respaldo local.
 
 Para actualizar el catálogo, cambia la revisión en `service-go/catalog/update.ps1`, ejecuta el script y reconstruye `service-go`.
 
