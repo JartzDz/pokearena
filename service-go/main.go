@@ -17,7 +17,7 @@ import (
 
 func main() {
 	logger := newLogger(env("LOG_PATH", "../logs/go-gateway.log"))
-	secret := []byte(env("JWT_SECRET", "change-this-development-secret-with-at-least-32-characters"))
+	secret := []byte(env("JWT_SECRET", "543534543534fgdfgfdgdgd4535345!00ddfd"))
 	cache := &pokemonCache{data: make(map[string]Pokemon)}
 	catalog, err := loadPokemonCatalog()
 	if err != nil {

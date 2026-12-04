@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from .battle import analyze_team, run_battle
 
 JWT_SECRET = os.getenv(
-    "JWT_SECRET", "change-this-development-secret-with-at-least-32-characters"
+    "JWT_SECRET", "432432432423dfgdfgdfgdf564.hjkhj"
 )
 GO_SERVICE_URL = os.getenv("GO_SERVICE_URL", "http://localhost:8080").rstrip("/")
 
